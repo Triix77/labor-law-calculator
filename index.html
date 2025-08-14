@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>حاسبة نظام العمل</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- خط عربي أنيق -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+      :root{
+        --bg:#0B1D3A; --bg2:#0f274d; --fg:#FDFBF7; --gold:#C9A14A; --gold-soft:#F4E8C8;
+        --muted:#B3B3B3; --card:#ffffff; --cardText:#111827; --ring: rgba(201,161,74,.35);
+      }
+
+      /* خلفية المملكة بضبابية + تعتيم، بدون تغطية عناصر React */
+      body{
+        position: relative; margin:0; color:var(--fg);
+        background: var(--bg);
+        min-height: 100vh;
+        overflow-x: hidden;
+        font-family: 'Tajawal', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        line-height: 1.8;
+      }
+      body::before{
+        content:""; position:fixed; inset:0; z-index:-2;
+        background: url('https://backend.royanews.tv/storage/images/tags/6698fb859e22b1721301893.jpeg') center/cover no-repeat;
+        filter: blur(10px) brightness(0.6) saturate(1.05);
+        transform: scale(1.06);
+      }
+      body::after{
+        content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+        background:
+          radial-gradient(1000px 600px at 10% 10%, rgba(255,255,255,.06), transparent 60%),
+          radial-gradient(800px 500px at 90% 30%, rgba(255,255,255,.05), transparent 60%),
+          linear-gradient(to bottom, rgba(0,0,0,.30), rgba(0,0,0,.62));
+      }
+
+      /* إخفاء المثلث القديم */
+      .mark{ display:none !important; }
+
+      /* أزرار ذهبية مع لمعان وحركة */
+      .btn{ border-radius:999px; padding:.55rem .9rem; font-weight:700; transition: transform .25s ease, box-shadow .25s ease, background .25s ease; }
+      .btn-gold{
+        position: relative; overflow: hidden;
+        background: linear-gradient(135deg, var(--gold), #e0b85a);
+        color:#0b1220;
+        box-shadow: 0 0 10px rgba(201, 161, 74, 0.45), 0 0 24px rgba(201, 161, 74, 0.25);
+      }
+      .btn-gold:hover{ transform: translateY(-1px) scale(1.05); box-shadow: 0 0 22px rgba(201,161,74,.8), 0 0 46px rgba(201,161,74,.5); }
+      /* لمعة عابرة على الزر */
+      .btn-gold::after{
+        content:""; position:absolute; inset:0; left:-60%; width:40%; transform:skewX(-25deg);
+        background: linear-gradient(90deg, rgba(255,255,255,.0), rgba(255,255,255,.45), rgba(255,255,255,0));
+        animation: sweep 2.4s infinite;
+      }
+      @keyframes sweep{ 100%{ left:120%; } }
+
+      .btn-outline{ border:1px solid var(--gold); color:var(--gold); background:transparent; }
+      .btn-outline:hover{ background: var(--gold); color:#0b1220; transform: scale(1.05); }
+
+      /* نص ذهبي لامع متحرك (للعناوين) */
+      .text-gold-shine{
+        background: linear-gradient(90deg, var(--gold), var(--gold-soft), var(--gold));
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: shine 3s linear infinite;
+      }
+      @keyframes shine { to { background-position: 200% center; } }
+
+      /* تأثير زجاجي */
+      .glass{
+        background:linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+        border:1px solid rgba(255,255,255,.12);
+        backdrop-filter: blur(8px);
+      }
+
+      /* بطاقات مع حركة ولمعان خفيف على الحواف */
+      .card{
+        background:var(--card); color:var(--cardText);
+        border-radius:1.25rem; box-shadow:0 8px 30px rgba(0,0,0,.15);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+      .card:hover{ transform: translateY(-5px) scale(1.02); box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
+
+      /* إدخالات وحركة خفيفة عند التركيز */
+      .input{
+        background:#f3f4f6; border:1px solid #d1d5db; border-radius:1rem;
+        padding:.5rem .75rem; width:100%; outline:none; transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+      }
+      .input:focus{ box-shadow: 0 0 0 3px var(--ring); border-color:#e9d2a0; transform: translateY(-1px); }
+
+      .toolbar-btn{ border:1px solid var(--gold); color:var(--gold); border-radius:999px; padding:.35rem .6rem; font-size:.8rem; line-height:1; background:transparent; transition:.25s; }
+      .toolbar-btn:hover{ background:var(--gold); color:#0b1220; transform: translateY(-1px); }
+      .toolbar-icon{ border:1px solid var(--gold); border-radius:999px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; }
+
+      .tab{ padding:.4rem .8rem; border-radius:999px; border:1px solid var(--gold); color:var(--gold); background:transparent; font-weight:700; transition: transform .25s ease, background .25s ease, color .25s ease; }
+      .tab.active{ background:var(--gold); color:#0b1220; }
+      .tab:hover{ transform: translateY(-1px) scale(1.05); }
+
+      /* حركة دخول ناعمة يمكن إضافتها للعناصر: className="animate-fadeInUp" */
+      .animate-fadeInUp{ animation: fadeInUp .6s ease both; }
+      @keyframes fadeInUp{ from{opacity:0; transform: translateY(10px);} to{opacity:1; transform: translateY(0);} }
+
+      @media (max-width:640px){ .toolbar-icon{ width:32px; height:32px; } }
+
+      @media print{
+        body{ background:#fff; color:#111; }
+        body::before, body::after{ display:none !important; } /* لا نطبع الخلفية */
+        .no-print, .landing, .toolbar{ display:none !重要; }
+        #final-report{ position:relative; inset:auto; width:100%; padding:24px; }
+      }
+
+      a.link{ color:var(--gold); text-decoration: underline; }
+
+      /* محوّل اللغة + الفاصل */
+      .lang-switch{
+        display:inline-flex; align-items:center;
+        gap:.5rem;
+        border:1px solid rgba(201,161,74,.6);
+        border-radius:999px;
+        background:rgba(255,255,255,.06);
+        backdrop-filter: blur(6px);
+        padding:.25rem .5rem;
+        box-shadow: 0 4px 18px rgba(0,0,0,.25);
+      }
+      .lang-switch button{
+        font-weight:700; font-size:.85rem; line-height:1;
+        padding:.35rem .6rem; border-radius:999px; border:none; cursor:pointer;
+        color:var(--gold); background:transparent; transition:all .25s ease;
+      }
+      .lang-switch button[data-active="true"]{
+        color:#0b1220; background:linear-gradient(135deg,var(--gold),#e0b85a);
+        box-shadow: 0 0 12px rgba(201,161,74,.55);
+      }
+      .lang-switch .sep{
+        width:1px; height:18px; background:rgba(201,161,74,.45);
+        margin:0 8px; /* ← هذا يضيف مسافة واضحة */
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react,env">
+      const {useState, useMemo, useEffect, createContext, useContext} = React;
+
+      // ===== Helpers & Persist =====
+      const parseFloatSafe = v => { const n=parseFloat(String(v??"").replace(/[^0-9.\-]/g,"")); return isNaN(n)?0:n; };
+      const usePersisted = (key, init) => {
+        const [v,setV] = useState(()=>{ try{ const x=localStorage.getItem(key); return x? JSON.parse(x) : init; }catch{ return init; } });
+        useEffect(()=>{ try{ localStorage.setItem(key, JSON.stringify(v)); }catch{} },[key,v]);
+        return [v,setV];
+      };
+
+      // ===== اللغة =====
+      const LangCtx = createContext(['ar', ()=>{}]);
+      const useLang = () => useContext(LangCtx);
+
+      const I18N = {
+        ar: {
+          currency: "ريال",
+          appTitle: "حاسبة نظام العمل",
+          back: "رجوع",
+          start: "ابدأ الحساب",
+          landingTitle: "حاسبة نظام العمل",
+          landingDesc: "أداة إلكترونية لحساب مكافأة نهاية الخدمة، الرواتب غير المستلمة، الإجازات المستحقة، التعويض، مهلة الإشعار، وساعات العمل الإضافية.",
+
+          reason_title: "نوع العقد وسبب الإنهاء",
+          reason_sub: "تُضبط بقية الحاسبات وفق هذين الخيارين",
+          contract_type: "نوع العقد",
+          reason_label: "سبب الإنهاء",
+          refs_label: "المراجع",
+          contradiction: "«انتهاء مدة العقد المحدد» لا ينطبق على عقد غير محدد المدة.",
+
+          eos_title: "مكافأة نهاية الخدمة",
+          eos_sub: "(م 84–87)",
+          wage_monthly: "الأجر الأخير (شهري)",
+          years_service: "سنوات الخدمة",
+          months_fraction: "أجزاء السنة (أشهر)",
+          art80_block: "غير مستحق لمكافأة نهاية الخدمة (المادة 80).",
+          resign_under2: "لا تُستحق مكافأة نهاية الخدمة قبل إتمام سنتين متتاليتين في حالة الاستقالة (المادة 85).",
+          result: "النتيجة",
+
+          leave_title: "تعويض رصيد الإجازات السنوية",
+          leave_sub: "(م 109 و111)",
+          leave_monthly: "الأجر الشهري",
+          leave_entitled: "الرصيد المستحق (أيام)",
+          leave_taken: "الأيام التي تمتع بها",
+
+          notice_title: "مهلة الإشعار وتعويضها",
+          notice_sub: "(م75/76) — لجهة العامل، مدة الإشعار افتراضيًا 60 يوم",
+          notice_monthly: "الأجر الشهري",
+          notice_days: "مدة المهلة (أيام)",
+          pol_notRequired: "غير مطلوب وفق السبب",
+          pol_fixed_contract: "العقد المحدد: لا إشعار إلا إذا نص العقد",
+          pol_perAgreement: "حسب ما يتفق عليه الطرفان",
+          pol_notApplicableWorker: "غير منطبق على تعويض العامل (استقالة)"
+          ,
+          pol_required: "الإشعار مطلوب — تُصرف أجر مدة الإشعار",
+          basis_title: "الأساس النظامي المختصر:",
+          basis_l1: "• المادة (75): إذا كان الأجر يُدفع شهريًا وكان الإنهاء من صاحب العمل، فالإشعار (60) يومًا على الأقل (30 يومًا للحالات غير الشهرية).",
+          basis_l2: "• المادة (76): إذا لم تُراعَ المهلة، يُدفع مبلغ مساوٍ لأجر العامل عن المهلة نفسها.",
+          basis_l3: "• المعادلة: التعويض = (الأجر الشهري ÷ 30) × مدة الإشعار (افتراضيًا 60 ويمكن تعديلها إلى 30 عند الحاجة).",
+
+          a77_title: "تعويض الفصل غير المشروع (م77)",
+          a77_sub: "يظهر فقط عند اختيار السبب المناسب",
+          a77_monthly: "الأجر الشهري",
+          a77_years: "سنوات الخدمة",
+          a77_remain: "المدة المتبقية (أشهر)",
+          applies_state: "حالة الانطباق",
+          applies: "منطبقة",
+          not_applies: "غير مستحقة",
+          miss_wage: "* الرجاء إدخال الأجر الشهري لإتمام الحسبة.",
+          miss_years: "* الرجاء إدخال سنوات الخدمة لإتمام الحسبة.",
+          miss_remain: "* الرجاء إدخال المدة المتبقية (بالأشهر) لإتمام الحسبة.",
+          a77_explain1: "• م77(1): لغير محدد المدة — التعويض = أجر (15) يوم × سنوات الخدمة، وبحد أدنى لا يقل عن أجر شهرين.",
+          a77_explain2: "• م77(2): لمحدد المدة — التعويض = أجر المدة الباقية من العقد، وبحد أدنى لا يقل عن أجر شهرين.",
+          a77_explain3: "• م77(3): الحد الأدنى في الحالتين = أجر شهرين.",
+
+          unpaid_title: "رواتب غير مستلمة (فترات متعددة)",
+          unpaid_sub: "حِسبة شهرية بنسبة الأيام أو يومية مباشرة",
+          unpaid_mode: "نمط الحساب",
+          monthly: "شهري",
+          daily: "يومي",
+          unpaid_monthly: "الأجر الشهري",
+          unpaid_daily: "الأجر اليومي",
+          period_begin: "فترة #{id} — بداية",
+          period_end: "نهاية",
+          remove: "حذف",
+          add_period: "+ إضافة فترة",
+          overlap_warn: "تنبيه: هناك تداخل بين الفترات؛ عدّل التواريخ.",
+          total_days: "إجمالي الأيام",
+          months_equiv: "يعادل أشهر (30)",
+
+          hours_title: "ساعات العمل الإضافية (المادة 107)",
+          basic_salary: "الراتب الأساسي الشهري",
+          total_salary: "الراتب الإجمالي الشهري",
+          day_hours: "ساعات اليوم الاعتيادية",
+          month_days: "أيام الشهر للحساب",
+          hourly_basic: "أجر الساعة (أساسي)",
+          hourly_total: "أجر الساعة (إجمالي)",
+          ot_normal: "ساعات إضافية (اعتيادية)",
+          ot_holiday: "ساعات في الأعياد/العطل (كلها إضافي)",
+          total_amount: "الإجمالي",
+          basis107_title: "طبقاً للمادة 107 من نظام العمل:",
+          basis107_normal: "• الأجر الإضافي (الاعتيادي) = أجر الساعة على الإجمالي + 50% من أجر الساعة على الأساسي.",
+          basis107_holiday: "• الأجر الإضافي (الأعياد/العطل) = أجر الساعة على الإجمالي + 100% من أجر الساعة على الأساسي.",
+          basis107_hour: "• أجر الساعة = الراتب ÷ أيام الشهر ÷ ساعات اليوم.",
+
+          final_title: "التقرير النهائي",
+          final_sub: "ملخص شامل للنتائج",
+          result_financial: "النتائج المالية",
+          entry_eos: "مكافأة نهاية الخدمة",
+          entry_leave: "تعويض رصيد الإجازات",
+          entry_notice: "تعويض مهلة الإشعار",
+          entry_a77: "تعويض المادة 77",
+          entry_unpaid: "رواتب غير مستلمة",
+          entry_hours: "ساعات العمل/الإضافي (إجمالي)",
+          none: "لا يوجد",
+          not_due: "غير مستحق",
+          grand_total: "الإجمالي العام",
+          print: "طباعة/تنزيل PDF",
+          reset: "إعادة ضبط",
+
+          disclaimer_title: "⚠️ تنويه",
+          disclaimer_body: "هذا الموقع غير رسمي، والغرض منه تقديم حسبة استرشادية فقط. يُرجى التحقق من النص النظامي وتعديلاته من المصادر الرسمية قبل الاعتماد على النتائج في تقديم المطالبات القضائية.",
+          official_link: "نظام العمل (رابط رسمي – PDF)",
+          helper_title: "🤖 مستشارك العمالي",
+          helper_note: "⚠️ هذه خدمة ذكاء اصطناعي على منصة ChatGPT، للمساعدة العامة فقط. يُرجى عدم الاعتماد عليها كمصدر نظامي رسمي."
+        },
+        en: {
+          currency: "SAR",
+          appTitle: "Labor Law Calculator",
+          back: "Back",
+          start: "Start",
+          landingTitle: "Labor Law Calculator",
+          landingDesc: "An interactive tool to calculate end-of-service benefits, unpaid wages, accrued leave, notice compensation, and overtime.",
+
+          reason_title: "Contract Type & Termination Reason",
+          reason_sub: "Other calculators adjust based on these two choices",
+          contract_type: "Contract Type",
+          reason_label: "Termination Reason",
+          refs_label: "References",
+          contradiction: "“Contract expiry” does not apply to an indefinite contract.",
+
+          eos_title: "End-of-Service (EOS)",
+          eos_sub: "(Arts. 84–87)",
+          wage_monthly: "Last Monthly Wage",
+          years_service: "Years of Service",
+          months_fraction: "Partial Year (Months)",
+          art80_block: "EOS is not due (Article 80).",
+          resign_under2: "EOS is not due for resignation before completing two consecutive years (Art. 85).",
+          result: "Result",
+
+          leave_title: "Accrued Annual Leave Compensation",
+          leave_sub: "(Arts. 109 & 111)",
+          leave_monthly: "Monthly Wage",
+          leave_entitled: "Accrued Balance (days)",
+          leave_taken: "Days Taken",
+
+          notice_title: "Notice Period & Compensation",
+          notice_sub: "(Arts. 75/76) — For the worker: default notice is 60 days",
+          notice_monthly: "Monthly Wage",
+          notice_days: "Notice Duration (days)",
+          pol_notRequired: "Not required for this reason",
+          pol_fixed_contract: "Fixed-term contract: notice only if the contract stipulates",
+          pol_perAgreement: "As agreed between the parties",
+          pol_notApplicableWorker: "Not applicable to worker’s compensation (resignation)",
+          pol_required: "Notice is required — pay wage for the notice period",
+          basis_title: "Legal basis (brief):",
+          basis_l1: "• Art. (75): If wage is paid monthly and termination is by employer, notice is at least 60 days (30 days for non-monthly cases).",
+          basis_l2: "• Art. (76): If the notice is not observed, pay an amount equal to wage for the notice period.",
+          basis_l3: "• Formula: Compensation = (Monthly wage ÷ 30) × Notice days (60 by default, can be 30).",
+
+          a77_title: "Unlawful Dismissal Compensation (Art. 77)",
+          a77_sub: "Shown only when the reason applies",
+          a77_monthly: "Monthly Wage",
+          a77_years: "Years of Service",
+          a77_remain: "Remaining Term (months)",
+          applies_state: "Applicability",
+          applies: "Applicable",
+          not_applies: "Not due",
+          miss_wage: "* Please enter the monthly wage to complete the calculation.",
+          miss_years: "* Please enter years of service to complete the calculation.",
+          miss_remain: "* Please enter the remaining months to complete the calculation.",
+          a77_explain1: "• Art. 77(1): Indefinite term — 15 days’ wage × years of service, minimum 2 months’ wage.",
+          a77_explain2: "• Art. 77(2): Fixed term — wage for remaining contract term, minimum 2 months’ wage.",
+          a77_explain3: "• Minimum in both cases = 2 months’ wage.",
+
+          unpaid_title: "Unpaid Wages (Multiple Periods)",
+          unpaid_sub: "Monthly prorated by days, or direct daily rate",
+          unpaid_mode: "Calculation Mode",
+          monthly: "Monthly",
+          daily: "Daily",
+          unpaid_monthly: "Monthly Wage",
+          unpaid_daily: "Daily Wage",
+          period_begin: "Period #{id} — Start",
+          period_end: "End",
+          remove: "Remove",
+          add_period: "+ Add Period",
+          overlap_warn: "Warning: There is an overlap between periods; adjust dates.",
+          total_days: "Total Days",
+          months_equiv: "Equivalent Months (30)",
+
+          hours_title: "Overtime (Art. 107)",
+          basic_salary: "Basic Monthly Salary",
+          total_salary: "Total Monthly Salary",
+          day_hours: "Regular Hours per Day",
+          month_days: "Days per Month",
+          hourly_basic: "Hourly Rate (Basic)",
+          hourly_total: "Hourly Rate (Total)",
+          ot_normal: "Overtime (Regular)",
+          ot_holiday: "Holiday/Rest-day Overtime",
+          total_amount: "Total",
+          basis107_title: "According to Article 107:",
+          basis107_normal: "• Regular OT = hourly(total) + 50% of hourly(basic).",
+          basis107_holiday: "• Holiday/Rest-day OT = hourly(total) + 100% of hourly(basic).",
+          basis107_hour: "• Hourly rate = monthly salary ÷ days ÷ hours per day.",
+
+          final_title: "Final Report",
+          final_sub: "Consolidated summary of results",
+          result_financial: "Financial Results",
+          entry_eos: "End-of-Service",
+          entry_leave: "Accrued Leave",
+          entry_notice: "Notice Compensation",
+          entry_a77: "Article 77 Compensation",
+          entry_unpaid: "Unpaid Wages",
+          entry_hours: "Overtime (Total)",
+          none: "None",
+          not_due: "Not due",
+          grand_total: "Grand Total",
+          print: "Print / Save PDF",
+          reset: "Reset",
+
+          disclaimer_title: "⚠️ Disclaimer",
+          disclaimer_body: "This site is unofficial and intended for guidance only. Verify the statutory text and amendments from official sources before relying on results for legal claims.",
+          official_link: "Labor Law (Official PDF)",
+          helper_title: "🤖 Labor Advisor (AI)",
+          helper_note: "⚠️ This is an AI assistance on ChatGPT for general help only. Do not rely on it as an official legal source."
+        }
+      };
+
+            const formatNum = (lang, n) =>
+        new Intl.NumberFormat(lang==='ar'?'ar-SA':'en-US', { maximumFractionDigits: 2 }).format(n ?? 0);
+
+      const t = (lang, key, params) => {
+        const str = (I18N[lang] && I18N[lang][key]) || key;
+        if (!params) return str;
+        return str.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? '');
+      };
+ 
+
+      // ===== Reason & Contract =====
+      const REASONS = [
+        { id:"mutual-agreement", label:"اتفاق الطرفين على الإنهاء", refs:["م74/1","م84"], eosPolicy:"full",  noticePolicy:"perAgreement", art77Policy:"notApplies" },
+        { id:"contract-expiry",  label:"انتهاء مدة العقد المحدد",     refs:["م74/2","م84"], eosPolicy:"full",  noticePolicy:"notRequiredUnlessStated", art77Policy:"notApplies" },
+        { id:"resignation",      label:"استقالة العامل",              refs:["م74/3 مكرر","م85"], eosPolicy:"resignationScale", noticePolicy:"requiredUnless87", art77Policy:"notApplies" },
+        { id:"retirement",       label:"بلوغ سن التقاعد",             refs:["م74/4","م84"], eosPolicy:"full",  noticePolicy:"perAgreement", art77Policy:"notApplies" },
+        { id:"force-majeure",    label:"القوة القاهرة",               refs:["م74/5","م87"], eosPolicy:"full",  noticePolicy:"notRequired",   art77Policy:"notApplies" },
+        { id:"closure",          label:"إغلاق المنشأة نهائيًا",        refs:["م74/6","م84"], eosPolicy:"full",  noticePolicy:"notRequired",   art77Policy:"notApplies" },
+        { id:"activity-end",     label:"إنهاء النشاط",                refs:["م74/7","م84"], eosPolicy:"full",  noticePolicy:"notRequired",   art77Policy:"notApplies" },
+        { id:"bankruptcy",       label:"حكم نهائي في إجراءات الإفلاس",refs:["م74/7 مكرر","م84"], eosPolicy:"full", noticePolicy:"notRequired", art77Policy:"notApplies" },
+        { id:"art80",            label:"فصل لأحد أسباب المادة 80",     refs:["م80"],        eosPolicy:"none", noticePolicy:"notRequired",   art77Policy:"notApplies" },
+        { id:"art81",            label:"ترك العامل العمل (م81)",       refs:["م81","م87"],  eosPolicy:"full", noticePolicy:"notRequired",   art77Policy:"notApplies" },
+        { id:"art77",            label:"فصل غير مشروع (م77)",          refs:["م77","م84"],  eosPolicy:"full", noticePolicy:"required",      art77Policy:"applies" }
+      ];
+      const getReason = id => REASONS.find(r=>r.id===id) ?? REASONS[0];
+
+      const Field = ({label, children}) => (<label className="flex flex-col gap-1"><span className="text-sm font-medium">{label}</span>{children}</label>);
+      const Row = ({children}) => <div className="grid md:grid-cols-3 gap-3">{children}</div>;
+      function ToggleCard({title, subtitle, children}){
+        const [open,setOpen]=useState(true);
+        return (
+          <section className="card glass animate-fadeInUp">
+            <div className="flex items-start justify-between p-5 border-b" style={{borderColor:"rgba(0,0,0,.06)"}}>
+              <div>
+                <h2 className="font-bold text-lg" style={{color:'var(--gold)'}}>{title}</h2>
+                {subtitle && <p className="text-sm text-gray-600 mt-1">{subtitle}</p>}
+              </div>
+              <button className="toolbar-btn" onClick={()=>setOpen(o=>!o)}>{open? (document.documentElement.lang==='ar'?'إخفاء':'Hide') : (document.documentElement.lang==='ar'?'إظهار':'Show')}</button>
+            </div>
+            {open && <div className="p-5">{children}</div>}
+          </section>
+        );
+      }
+
+      function ReasonAndContract({reasonId,setReasonId, contractType,setContractType, reason}){
+        const [lang] = useLang();
+        const contradiction = reason.id==="contract-expiry" && contractType==="غير محدد المدة";
+        return (
+          <ToggleCard title={t(lang,'reason_title')} subtitle={t(lang,'reason_sub')}>
+            <Row>
+              <Field label={t(lang,'contract_type')}>
+                <select className="input" value={contractType} onChange={e=>setContractType(e.target.value)}>
+                  <option>{lang==='ar'?'غير محدد المدة':'Indefinite'}</option>
+                  <option>{lang==='ar'?'محدد المدة':'Fixed-term'}</option>
+                </select>
+              </Field>
+              <Field label={t(lang,'reason_label')}>
+                <select className="input" value={reasonId} onChange={e=>setReasonId(e.target.value)}>
+                  {REASONS.map(r=> <option key={r.id} value={r.id}>{r.label}</option>)}
+                </select>
+              </Field>
+              <div></div>
+            </Row>
+            <div className="text-xs text-gray-600 mt-2">{t(lang,'refs_label')}: {reason.refs.join(lang==='ar'?"، ":", ")}</div>
+            {contradiction && <div className="text-sm mt-2" style={{color:"#9a3412"}}>{t(lang,'contradiction')}</div>}
+          </ToggleCard>
+        );
+      }
+
+      // ===== EOS =====
+      function EOSCard({ reason, onUpdate }) {
+        const [lang] = useLang();
+        const [state, setState] = usePersisted("eos", { monthly: "", years: "", months: "" });
+        const eosPolicy = reason?.eosPolicy;
+
+        const isArticle80 = useMemo(() => {
+          const r = reason || {};
+          const fields = [r.code, r.article, r.articleCode, r.id, r.key, r.legalRef, r.label, r.name, r.title, r.value];
+          const has80 = (v) => {
+            if (v == null) return false;
+            if (typeof v === "number") return v === 80;
+            if (typeof v === "string") {
+              const s = v.replace(/\s+/g, "");
+              return /(^|\D)80(\D|$)/.test(s);
+            }
+            return false;
+          };
+          return fields.some(has80);
+        }, [reason]);
+
+        const years = Math.max(0, parseFloatSafe(state.years));
+        const months = Math.max(0, parseFloatSafe(state.months));
+        const total = years + months / 12;
+        const wage  = parseFloatSafe(state.monthly);
+
+        const isResignation = eosPolicy === "resignationScale";
+        const resignationUnderTwo = isResignation && total < 2;
+
+        const amount = useMemo(() => {
+          if (isArticle80) return 0;
+          if (resignationUnderTwo) return 0;
+          if (eosPolicy === "none") return 0;
+
+          const base = Math.min(total, 5) * (wage / 2) + Math.max(0, total - 5) * wage;
+
+          if (isResignation) {
+            if (total < 5)  return base / 3;
+            if (total < 10) return (2 * base) / 3;
+            return base;
+          }
+          return Math.max(0, base);
+        }, [isArticle80, resignationUnderTwo, eosPolicy, total, wage, isResignation]);
+
+        useEffect(() => { onUpdate?.({ amount }); }, [amount, onUpdate]);
+
+        const inputsDisabled = isArticle80;
+
+        return (
+          <ToggleCard title={`${t(lang,'eos_title')} ${t(lang,'eos_sub')}`}>
+            <Row>
+              <Field label={t(lang,'wage_monthly')}>
+                <input className="input" value={state.monthly} onChange={e => setState(s => ({ ...s, monthly: e.target.value }))} placeholder="0" disabled={inputsDisabled} />
+              </Field>
+              <Field label={t(lang,'years_service')}>
+                <input className="input" value={state.years} onChange={e => setState(s => ({ ...s, years: e.target.value }))} placeholder="0" disabled={inputsDisabled} />
+              </Field>
+              <Field label={t(lang,'months_fraction')}>
+                <input className="input" value={state.months} onChange={e => setState(s => ({ ...s, months: e.target.value }))} placeholder="0" disabled={inputsDisabled} />
+              </Field>
+            </Row>
+
+            {isArticle80 && (
+              <div className="mt-3 p-4 rounded-xl bg-red-100 text-red-700 font-bold">
+                {t(lang,'art80_block')}
+              </div>
+            )}
+
+            {!isArticle80 && resignationUnderTwo && (
+              <div className="mt-3 p-4 rounded-xl bg-red-100 text-red-700 font-bold">
+                {t(lang,'resign_under2')}
+              </div>
+            )}
+
+            {!isArticle80 && !resignationUnderTwo && (
+              <div className="mt-3 p-4 rounded-xl bg-gray-200">
+                <div className="text-sm text-gray-600 mb-1">{t(lang,'result')}</div>
+                <div className="text-2xl font-bold">{formatNum(lang, amount)} {t(lang,'currency')}</div>
+              </div>
+            )}
+          </ToggleCard>
+        );
+      }
+
+      // ===== Leave =====
+      function LeaveCard({onUpdate}){
+        const [lang] = useLang();
+        const [state,setState]=usePersisted("leave",{monthly:"",entitled:"",taken:""});
+        const amount = useMemo(()=>{
+          const perDay=parseFloatSafe(state.monthly)/30;
+          const rem=Math.max(0, parseFloatSafe(state.entitled)-parseFloatSafe(state.taken));
+          return Math.max(0, perDay*rem);
+        },[state]);
+        useEffect(()=>{ onUpdate?.({amount}); },[amount,onUpdate]);
+        return (
+          <ToggleCard title={`${t(lang,'leave_title')} ${t(lang,'leave_sub')}`}>
+            <Row>
+              <Field label={t(lang,'leave_monthly')}><input className="input" value={state.monthly} onChange={e=>setState(s=>({...s,monthly:e.target.value}))} placeholder="0"/></Field>
+              <Field label={t(lang,'leave_entitled')}><input className="input" value={state.entitled} onChange={e=>setState(s=>({...s,entitled:e.target.value}))} placeholder="0"/></Field>
+              <Field label={t(lang,'leave_taken')}><input className="input" value={state.taken} onChange={e=>setState(s=>({...s,taken:e.target.value}))} placeholder="0"/></Field>
+            </Row>
+            <div className="mt-4 p-4 rounded-xl bg-gray-200">
+              <div className="text-sm text-gray-600 mb-1">{t(lang,'result')}</div>
+              <div className="text-2xl font-bold mt-1">{formatNum(lang, amount)} {t(lang,'currency')}</div>
+            </div>
+          </ToggleCard>
+        );
+      }
+
+      // ===== Notice =====
+      function NoticeCard({reason, contractType, onUpdate}){
+        const [lang] = useLang();
+        const [state,setState]=usePersisted("notice",{ monthly:"", days:"60" });
+
+        const policy = useMemo(()=>{
+          if (reason?.id==="contract-expiry" && contractType==="محدد المدة") return "notRequiredUnlessStated";
+          if (["force-majeure","closure","activity-end","bankruptcy","art80","art81"].includes(reason?.id)) return "notRequired";
+          if (["mutual-agreement","retirement"].includes(reason?.id)) return "perAgreement";
+          if (reason?.id==="resignation") return "notApplicableForWorkerSide";
+          return "required";
+        },[reason,contractType]);
+
+        const required = policy==="required";
+        const notApplicable = !required;
+
+        const amount = useMemo(()=>{
+          if(!required) return null;
+          const monthly = parseFloatSafe(state.monthly) || 0;
+          const days = parseFloatSafe(state.days) || 60;
+          return (monthly/30) * days;
+        },[required,state.monthly,state.days]);
+
+        useEffect(()=>{ onUpdate?.({amount, applicable: required}); },[amount,required,onUpdate]);
+
+        return (
+          <ToggleCard title={t(lang,'notice_title')} subtitle={t(lang,'notice_sub')}>
+            <Row>
+              <Field label={t(lang,'notice_monthly')}>
+                <input className="input" value={state.monthly} onChange={e=>setState(s=>({...s,monthly:e.target.value}))} placeholder="0" disabled={notApplicable} />
+              </Field>
+              <Field label={t(lang,'notice_days')}>
+                <input className="input" value={state.days} onChange={e=>setState(s=>({...s,days:e.target.value}))} placeholder="60" disabled={notApplicable} />
+              </Field>
+              <div></div>
+            </Row>
+
+            <div className="mt-3 p-4 rounded-xl" style={notApplicable?{ background:"#FEF2F2", border:"1px solid #FCA5A5", borderRadius:"1rem" }:{}}>
+              <div className="text-sm">
+                { policy==="notRequired" ? t(lang,'pol_notRequired')
+                : policy==="notRequiredUnlessStated" ? t(lang,'pol_fixed_contract')
+                : policy==="perAgreement" ? t(lang,'pol_perAgreement')
+                : policy==="notApplicableForWorkerSide" ? t(lang,'pol_notApplicableWorker')
+                : t(lang,'pol_required') }
+              </div>
+              <div className="text-2xl font-bold mt-1">
+                {amount==null ? "—" : `${formatNum(lang, amount)} ${t(lang,'currency')}`}
+              </div>
+            </div>
+
+            <div className="text-xs text-gray-500 mt-4 leading-6">
+              <b>{t(lang,'basis_title')}</b><br/>
+              {t(lang,'basis_l1')}<br/>
+              {t(lang,'basis_l2')}<br/>
+              {t(lang,'basis_l3')}
+            </div>
+          </ToggleCard>
+        );
+      }
+
+      // ===== Article 77 =====
+      function Art77Card({reason, contractType, onUpdate}){
+        const [lang] = useLang();
+        const [state,setState]=usePersisted("art77",{monthly:"",years:"",remainMonths:""});
+        const applies = reason?.id === "art77";
+
+        const hasWage = parseFloatSafe(state.monthly) > 0;
+        const hasYears = parseFloatSafe(state.years) > 0;
+        const hasRemain = parseFloatSafe(state.remainMonths) > 0;
+
+        const amount = useMemo(()=>{
+          if(!applies) return null;
+
+          const wage = parseFloatSafe(state.monthly);
+          if(!(wage > 0)) return null;
+
+          if (contractType === "غير محدد المدة") {
+            if(!(parseFloatSafe(state.years) > 0)) return null;
+            const yrs = parseFloatSafe(state.years);
+            return Math.max(2 * wage, (wage / 2) * yrs);
+          } else {
+            if(!(parseFloatSafe(state.remainMonths) > 0)) return null;
+            const rm = parseFloatSafe(state.remainMonths);
+            return Math.max(2 * wage, rm * wage);
+          }
+        },[applies,contractType,state]);
+
+        useEffect(()=>{ onUpdate?.({amount, applicable: applies}); },[amount,applies,onUpdate]);
+
+        return (
+          <ToggleCard title={t(lang,'a77_title')} subtitle={t(lang,'a77_sub')}>
+            <Row>
+              <Field label={t(lang,'a77_monthly')}>
+                <input className="input" value={state.monthly} onChange={e=>setState(s=>({...s,monthly:e.target.value}))} placeholder="0" disabled={!applies} />
+              </Field>
+
+              {contractType === "غير محدد المدة" ? (
+                <Field label={t(lang,'a77_years')}>
+                  <input className="input" value={state.years} onChange={e=>setState(s=>({...s,years:e.target.value}))} placeholder="0" disabled={!applies} />
+                </Field>
+              ) : (
+                <Field label={t(lang,'a77_remain')}>
+                  <input className="input" value={state.remainMonths} onChange={e=>setState(s=>({...s,remainMonths:e.target.value}))} placeholder="0" disabled={!applies} />
+                </Field>
+              )}
+
+              <Field label={t(lang,'applies_state')}>
+                <input className="input" disabled value={applies? t(lang,'applies') : t(lang,'not_applies')} />
+              </Field>
+            </Row>
+
+            <div className="mt-3 p-4 rounded-xl" style={!applies?{ background:"#FEF2F2", border:"1px solid #FCA5A5", borderRadius:"1rem" }:{}}>
+              <div className="text-sm text-gray-600 mb-1">{t(lang,'result')}</div>
+
+              {applies && !hasWage && (<div className="text-xs text-red-600">{t(lang,'miss_wage')}</div>)}
+              {applies && hasWage && contractType==="غير محدد المدة" && !hasYears && (<div className="text-xs text-red-600">{t(lang,'miss_years')}</div>)}
+              {applies && hasWage && contractType!=="غير محدد المدة" && !hasRemain && (<div className="text-xs text-red-600">{t(lang,'miss_remain')}</div>)}
+
+              <div className="text-2xl font-bold mt-1">
+                {amount==null ? "—" : `${formatNum(lang, amount)} ${t(lang,'currency')}`}
+              </div>
+
+              <div className="text-[11px] text-gray-500 mt-2 leading-5">
+                {t(lang,'a77_explain1')}<br/>
+                {t(lang,'a77_explain2')}<br/>
+                {t(lang,'a77_explain3')}
+              </div>
+            </div>
+          </ToggleCard>
+        );
+      }
+
+      // ===== Unpaid wages =====
+      function UnpaidWagesCard({onUpdate}){
+        const [lang] = useLang();
+        const [state,setState]=usePersisted("unpaid",{mode:"شهري",monthly:"",daily:"",periods:[{id:1,start:"",end:""}]});
+        const add=()=>setState(s=>({...s,periods:[...s.periods,{id:s.periods[s.periods.length-1].id+1,start:"",end:""}]}));
+        const remove=id=>setState(s=>({...s,periods:s.periods.filter(p=>p.id!==id)}));
+        const update=(id,k,v)=>setState(s=>({...s,periods:s.periods.map(p=>p.id===id?{...p,[k]:v}:p)}));
+        const daysBetween=(a,b)=>{ const s=new Date(a), e=new Date(b); if(isNaN(s)||isNaN(e)) return 0; return Math.max(0,Math.floor((e-s)/(1000*60*60*24))+1); };
+        const hasOverlap = useMemo(()=>{
+          const arr=state.periods.filter(p=>p.start&&p.end).map(p=>({s:new Date(p.start).getTime(),e:new Date(p.end).getTime()})).sort((x,y)=>x.s-y.s);
+          for(let i=1;i<arr.length;i++){ if(arr[i].s<=arr[i-1].e) return true; } return false;
+        },[state.periods]);
+        const calc = useMemo(()=>{
+          let totalDays=0;
+          for(const p of state.periods){ if(p.start&&p.end) totalDays+=daysBetween(p.start,p.end); }
+          if(state.mode===(lang==='ar'?'شهري':'Monthly')){
+            const perDay=parseFloatSafe(state.monthly)/30;
+            return {days:totalDays, amount: perDay*totalDays, monthsFrac: totalDays/30};
+          }else{
+            const perDay=parseFloatSafe(state.daily);
+            return {days:totalDays, amount: perDay*totalDays, monthsFrac:null};
+          }
+        },[state,lang]);
+        useEffect(()=>{ onUpdate?.({amount: calc.amount}); },[calc,onUpdate]);
+        return (
+          <ToggleCard title={t(lang,'unpaid_title')} subtitle={t(lang,'unpaid_sub')}>
+            <Row>
+              <Field label={t(lang,'unpaid_mode')}>
+                <select className="input" value={state.mode} onChange={e=>setState(s=>({...s,mode:e.target.value}))}>
+                  <option>{t(lang,'monthly')}</option><option>{t(lang,'daily')}</option>
+                </select>
+              </Field>
+              {state.mode===(lang==='ar'?'شهري':'Monthly')
+                ? <Field label={t(lang,'unpaid_monthly')}><input className="input" value={state.monthly} onChange={e=>setState(s=>({...s,monthly:e.target.value}))} placeholder="0"/></Field>
+                : <Field label={t(lang,'unpaid_daily')}><input className="input" value={state.daily} onChange={e=>setState(s=>({...s,daily:e.target.value}))} placeholder="0"/></Field>}
+              <div></div>
+            </Row>
+            <div className="mt-4 space-y-3">
+              {state.periods.map(p=>(
+                <div key={p.id} className="grid md:grid-cols-3 gap-3">
+                  <Field label={t(lang,'period_begin',{id:p.id})}><input type="date" className="input" value={p.start} onChange={e=>update(p.id,"start",e.target.value)}/></Field>
+                  <Field label={t(lang,'period_end')}><input type="date" className="input" value={p.end} onChange={e=>update(p.id,"end",e.target.value)}/></Field>
+                  <div className="flex items-end">{state.periods.length>1 && <button className="input" onClick={()=>remove(p.id)}>{t(lang,'remove')}</button>}</div>
+                </div>
+              ))}
+              <button className="input" onClick={add}>{t(lang,'add_period')}</button>
+            </div>
+            {hasOverlap && <div className="mt-3 p-3 rounded-xl" style={{ background:"#FEF2F2", border:"1px solid #FCA5A5", borderRadius:"1rem" }}><div className="text-sm">{t(lang,'overlap_warn')}</div></div>}
+            <div className="mt-4 p-4 rounded-xl bg-gray-200">
+              <div className="text-sm text-gray-600 mb-1">{t(lang,'result')}</div>
+              <div className="text-sm">{t(lang,'total_days')}: <b>{formatNum(lang, calc.days)}</b></div>
+              {state.mode===(lang==='ar'?'شهري':'Monthly') && <div className="text-sm">{t(lang,'months_equiv')}: <b>{formatNum(lang, calc.monthsFrac)}</b></div>}
+              <div className="text-2xl font-bold mt-1">{formatNum(lang, calc.amount)} {t(lang,'currency')}</div>
+            </div>
+          </ToggleCard>
+        );
+      }
+
+      // ===== Hours & OT =====
+      function HoursAndOTCard({ onUpdate }) {
+        const [lang] = useLang();
+        const [shared, setShared] = usePersisted("shared", { basic: "", total: "", dayH: "8", days: "30" });
+        const [simple, setSimple] = usePersisted("simple", { normal: "", holiday: "" });
+
+        const hourlyBasic = useMemo(() => {
+          const mon = parseFloatSafe(shared.basic);
+          const d = parseFloatSafe(shared.days) || 30;
+          const h = parseFloatSafe(shared.dayH) || 8;
+          return mon > 0 && d > 0 && h > 0 ? mon / d / h : 0;
+        }, [shared.basic, shared.days, shared.dayH]);
+
+        const hourlyTotal = useMemo(() => {
+          const mon = parseFloatSafe(shared.total);
+          const d = parseFloatSafe(shared.days) || 30;
+          const h = parseFloatSafe(shared.dayH) || 8;
+          return mon > 0 && d > 0 && h > 0 ? mon / d / h : 0;
+        }, [shared.total, shared.days, shared.dayH]);
+
+        const otPerHourNormal  = useMemo(() => hourlyTotal + 0.5 * hourlyBasic, [hourlyTotal, hourlyBasic]);
+        const otPerHourHoliday = useMemo(() => hourlyTotal + 1.0 * hourlyBasic, [hourlyTotal, hourlyBasic]);
+
+        const amountNormal = useMemo(() => {
+          const n = parseFloatSafe(simple.normal) || 0;
+          return n * otPerHourNormal;
+        }, [simple.normal, otPerHourNormal]);
+
+        const amountHoliday = useMemo(() => {
+          const h = parseFloatSafe(simple.holiday) || 0;
+          return h * otPerHourHoliday;
+        }, [simple.holiday, otPerHourHoliday]);
+
+        const amount = useMemo(() => amountNormal + amountHoliday, [amountNormal, amountHoliday]);
+
+        useEffect(() => { onUpdate?.({ amount }); }, [amount, onUpdate]);
+
+        return (
+          <ToggleCard title={t(lang,'hours_title')}>
+            <Row>
+              <Field label={t(lang,'basic_salary')}>
+                <input className="input" value={shared.basic} onChange={e => setShared(s => ({ ...s, basic: e.target.value }))} placeholder="0" />
+              </Field>
+              <Field label={t(lang,'total_salary')}>
+                <input className="input" value={shared.total} onChange={e => setShared(s => ({ ...s, total: e.target.value }))} placeholder="0" />
+              </Field>
+              <Field label={t(lang,'day_hours')}>
+                <input className="input" value={shared.dayH} onChange={e => setShared(s => ({ ...s, dayH: e.target.value }))} placeholder="8" />
+              </Field>
+              <Field label={t(lang,'month_days')}>
+                <input className="input" value={shared.days} onChange={e => setShared(s => ({ ...s, days: e.target.value }))} placeholder="30" />
+              </Field>
+            </Row>
+
+            <div className="grid md:grid-cols-2 gap-3 my-2">
+              <div className="p-3 rounded-xl bg-gray-100">
+                <div className="text-xs text-gray-600">{t(lang,'hourly_basic')}</div>
+                <div className="text-lg font-semibold">{formatNum(lang, hourlyBasic)} {t(lang,'currency')}/{lang==='ar'?'ساعة':'hr'}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-gray-100">
+                <div className="text-xs text-gray-600">{t(lang,'hourly_total')}</div>
+                <div className="text-lg font-semibold">{formatNum(lang, hourlyTotal)} {t(lang,'currency')}/{lang==='ar'?'ساعة':'hr'}</div>
+              </div>
+            </div>
+
+            <Row>
+              <Field label={t(lang,'ot_normal')}>
+                <input className="input" value={simple.normal} onChange={e => setSimple(x => ({ ...x, normal: e.target.value }))} placeholder="0" />
+              </Field>
+              <Field label={t(lang,'ot_holiday')}>
+                <input className="input" value={simple.holiday} onChange={e => setSimple(x => ({ ...x, holiday: e.target.value }))} placeholder="0" />
+              </Field>
+              <div></div>
+            </Row>
+
+            <div className="mt-3 p-4 rounded-xl bg-gray-200">
+              <div className="text-sm text-gray-600 mb-1">{t(lang,'result')}</div>
+              <div className="text-2xl font-bold">{formatNum(lang, amount)} {t(lang,'currency')}</div>
+              <div className="text-xs text-gray-600 mt-2 leading-6">
+                • {t(lang,'ot_normal')}: {formatNum(lang, amountNormal)} {t(lang,'currency')}<br/>
+                • {t(lang,'ot_holiday')}: {formatNum(lang, amountHoliday)} {t(lang,'currency')}
+              </div>
+            </div>
+
+            <div className="text-xs text-gray-500 mt-4 leading-6">
+              <b>{t(lang,'basis107_title')}</b><br/>
+              {t(lang,'basis107_normal')}<br/>
+              {t(lang,'basis107_holiday')}<br/>
+              {t(lang,'basis107_hour')}
+            </div>
+          </ToggleCard>
+        );
+      }
+
+      // ===== Final Report =====
+      function FinalReport({summary}){
+        const [lang] = useLang();
+        const total = ["eos","leave","notice","art77","unpaid","hours"].map(k=>{
+          const v=summary[k];
+          if(!v) return 0;
+          if(k==="notice" || k==="art77") return v.applicable? (v.amount||0):0;
+          return v.amount||0;
+        }).reduce((a,b)=>a+b,0);
+        const Entry = ({label, value, danger})=>(
+          <div className="flex justify-between py-1">
+            <span className={"text-sm "+(danger?"text-red-700 font-semibold":"text-gray-700")}>{label}</span>
+            <span className={"text-sm "+(danger?"text-red-700 font-semibold":"text-gray-900")}>{value}</span>
+          </div>
+        );
+        return (
+          <ToggleCard title={t(lang,'final_title')} subtitle={t(lang,'final_sub')}>
+            <div id="final-report" className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <h3 className="font-bold mb-2">{t(lang,'result_financial')}</h3>
+                  <Entry label={t(lang,'entry_eos')} value={summary.eos.amount==null?"—":`${formatNum(lang, summary.eos.amount)} ${t(lang,'currency')}`} danger={summary.eos.amount===0}/>
+                  <Entry label={t(lang,'entry_leave')} value={summary.leave.amount==null?"—":`${formatNum(lang, summary.leave.amount)} ${t(lang,'currency')}`} danger={summary.leave.amount===0}/>
+                  <Entry label={t(lang,'entry_notice')} value={summary.notice.applicable?(summary.notice.amount==null?"—":`${formatNum(lang, summary.notice.amount)} ${t(lang,'currency')}`):t(lang,'not_due')} danger={!summary.notice.applicable}/>
+                  <Entry label={t(lang,'entry_a77')} value={summary.art77.applicable?(summary.art77.amount==null?"—":`${formatNum(lang, summary.art77.amount)} ${t(lang,'currency')}`):t(lang,'not_due')} danger={!summary.art77.applicable}/>
+                  <Entry label={t(lang,'entry_unpaid')} value={summary.unpaid.amount==null?t(lang,'none'):`${formatNum(lang, summary.unpaid.amount)} ${t(lang,'currency')}`} danger={!summary.unpaid.amount}/>
+                  <Entry label={t(lang,'entry_hours')} value={summary.hours.amount==null?t(lang,'none'):`${formatNum(lang, summary.hours.amount)} ${t(lang,'currency')}`} danger={!summary.hours.amount}/>
+                </div>
+              </div>
+              <div className="text-xl font-bold">{t(lang,'grand_total')}: {formatNum(lang, total)} {t(lang,'currency')}</div>
+              <div className="flex flex-wrap gap-3 pt-3 border-t no-print">
+                <button className="btn btn-gold" onClick={()=>window.print()}>{t(lang,'print')}</button>
+              </div>
+            </div>
+          </ToggleCard>
+        );
+      }
+
+      // ===== Toolbar & Landing =====
+      function LangSwitcher({lang,setLang}){
+        return (
+          <div className="lang-switch">
+            <button data-active={lang==='ar'} onClick={()=>setLang('ar')}>AR</button>
+            <span className="sep"></span>
+            <button data-active={lang==='en'} onClick={()=>setLang('en')}>EN</button>
+          </div>
+        );
+      }
+
+      function Toolbar({ onBackToLanding }){
+        const [lang, setLang] = useLang();
+        return (
+          <div className="toolbar fixed top-0 left-0 right-0 z-30 px-3 py-2">
+            <div className="max-w-6xl mx-auto flex items-center justify-between glass rounded-2xl px-3 py-2">
+              <div className="flex items-center gap-2">
+                <button className="toolbar-btn no-print" onClick={onBackToLanding} title={t(lang,'back')} aria-label={t(lang,'back')}>⟵</button>
+                <LangSwitcher lang={lang} setLang={setLang} />
+              </div>
+              <div className="font-extrabold tracking-wide text-sm md:text-base text-gold-shine">{t(lang,'appTitle')}</div>
+              <div className="w-8" />
+            </div>
+          </div>
+        );
+      }
+
+      const Landing = ({onStart}) => {
+        const [lang] = useLang();
+        return (
+          <section className="landing min-h-screen flex items-center justify-center px-6 pt-24 relative overflow-hidden">
+            <div className="max-w-4xl w-full text-center">
+              <div className="mx-auto mb-8 rounded-3xl glass p-8 md:p-12">
+                <h1 className="text-[clamp(28px,5vw,46px)] font-extrabold mb-3 text-gold-shine">{t(lang,'landingTitle')}</h1>
+                <p className="opacity-90 text-[clamp(14px,2.4vw,18px)] mb-6">{t(lang,'landingDesc')}</p>
+                <button className="btn btn-gold text-[clamp(14px,2.4vw,18px)]" onClick={onStart}>{t(lang,'start')}</button>
+              </div>
+            </div>
+          </section>
+        );
+      };
+
+      // ===== App =====
+      function App(){
+        const [lang, setLang] = usePersisted('lang','ar');
+        useEffect(()=>{
+          document.documentElement.lang = lang === 'ar' ? 'ar' : 'en';
+          document.documentElement.dir  = lang === 'ar' ? 'rtl' : 'ltr';
+        },[lang]);
+
+        const [started,setStarted] = useState(false);
+        const [reasonId,setReasonId] = useState("resignation");
+        const [contractType,setContractType] = useState("غير محدد المدة");
+        const reason = getReason(reasonId);
+
+        const initialSummary = {
+          eos:{amount:0}, leave:{amount:0},
+          notice:{amount:0, applicable:false},
+          art77:{amount:0, applicable:false},
+          unpaid:{amount:0}, hours:{amount:0}
+        };
+        const [summary,setSummary] = useState(initialSummary);
+        const [resetTick, setResetTick] = useState(0);
+
+        const resetAll = () => {
+          const KEYS = ["notice","art77","shared","simple","advanced","eos","leave","unpaid","hours"];
+          KEYS.forEach(k => { try { localStorage.removeItem(k); } catch(_) {} });
+          setReasonId("resignation");
+          setContractType("غير محدد المدة");
+          setSummary(initialSummary);
+          setResetTick(t => t + 1);
+        };
+
+        return (
+          <LangCtx.Provider value={[lang,setLang]}>
+            <div>
+              <Toolbar onBackToLanding={()=>setStarted(false)}/>
+              {!started? <Landing onStart={()=>setStarted(true)}/> :
+              <main className="pt-24 pb-16 px-4">
+                <div className="max-w-6xl mx-auto">
+                  <div className="rounded-3xl p-6 mb-5" style={{ background:'var(--gold-soft)', color:'#3a2b00' }}>
+                    <div className="font-extrabold text-xl mb-2">{t(lang,'disclaimer_title')}</div>
+                    <div className="opacity-90 text-sm">{t(lang,'disclaimer_body')}</div>
+                  </div>
+
+                  <ReasonAndContract
+                    key={`rc-${resetTick}`}
+                    reasonId={reasonId} setReasonId={setReasonId}
+                    contractType={contractType} setContractType={setContractType}
+                    reason={reason}
+                  />
+
+                  <div className="space-y-6 mt-6">
+                    <EOSCard        key={`eos-${resetTick}`}   reason={reason} onUpdate={d=>setSummary(s=>({...s,eos:d}))}/>
+                    <LeaveCard      key={`lv-${resetTick}`}     onUpdate={d=>setSummary(s=>({...s,leave:d}))}/>
+                    <NoticeCard     key={`nt-${resetTick}`}     reason={reason} contractType={contractType} onUpdate={d=>setSummary(s=>({...s,notice:d}))}/>
+                    <Art77Card      key={`a77-${resetTick}`}    reason={reason} contractType={contractType} onUpdate={d=>setSummary(s=>({...s,art77:d}))}/>
+                    <UnpaidWagesCard key={`up-${resetTick}`}    onUpdate={d=>setSummary(s=>({...s,unpaid:d}))}/>
+                    <HoursAndOTCard  key={`ot-${resetTick}`}    onUpdate={d=>setSummary(s=>({...s,hours:d}))}/>
+                  </div>
+
+                  <div className="mt-6">
+                    <FinalReport summary={summary}/>
+                  </div>
+
+                  <div className="mt-6 flex justify-center print:hidden">
+                    <button className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600" onClick={resetAll}>
+                      {t(lang,'reset')}
+                    </button>
+                  </div>
+
+                  <div className="mt-8 text-center">
+                    <a className="link" href="https://www.hrsd.gov.sa/sites/default/files/2025-07/nzam-al-ml----wfq-alhwyt-aljdydt-2.pdf" target="_blank" rel="noopener">{t(lang,'official_link')}</a>
+                  </div>
+
+                  <div className="mt-4 text-center">
+                    <a href="https://chatgpt.com/g/g-68028e3801ec81918e013f0207921606-mstshrk-l-mly" target="_blank" rel="noopener" className="inline-flex items-center gap-2 text-yellow-600 hover:text-yellow-700 font-bold">
+                      <span>{t(lang,'helper_title')}</span>
+                    </a>
+                    <div className="mt-1 text-xs text-yellow-600">{t(lang,'helper_note')}</div>
+                  </div>
+
+                  <div className="text-center mt-8 opacity-70">© 2025 Tariq Almalki — All Rights Reserved</div>
+                </div>
+              </main>}
+            </div>
+          </LangCtx.Provider>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
